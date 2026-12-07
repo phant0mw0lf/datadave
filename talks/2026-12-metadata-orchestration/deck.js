@@ -188,10 +188,10 @@ const img = (f) => path.join(__dirname, 'img', f);
 		cards: [
 			{ head: 'Fabric / Data Factory', text: 'Metadata-driven copy on control tables. Strong at ingestion — and stops there.' },
 			{ head: 'dbt', text: 'Transformations as configuration, in SQL. Never touches the extract.' },
-			{ head: 'Databricks dlt-meta', text: 'Metadata-generated Lakeflow pipelines. Databricks only.' },
+			{ head: 'Databricks dlt-meta', text: 'Metadata-generated Spark Declarative Pipelines (Lakeflow). Runs on Databricks.' },
 			{ head: 'pipetree', text: 'One YAML from source to star schema, the same on Fabric and Databricks.' },
 		],
-		notes: 'Ehrlich einordnen: Die Idee ist nicht neu. Data Factory/Fabric haben das metadata-driven copy auf Kontrolltabellen, dbt macht Transformationen deklarativ, Databricks Labs hat dlt-meta. pipetree füllt die Lücke dazwischen: Extract bis Modellierung in einer YAML, plattformübergreifend. Wer nur kopiert, ist mit Data Factory gut bedient.',
+		notes: 'Ehrlich einordnen: Die Idee ist nicht neu. Data Factory/Fabric haben das metadata-driven copy auf Kontrolltabellen, dbt macht Transformationen deklarativ, Databricks Labs hat dlt-meta (generiert Spark Declarative Pipelines, also das frühere DLT, heute Lakeflow). pipetree füllt die Lücke dazwischen: Extract bis Modellierung in einer YAML, plattformübergreifend. Wer nur kopiert, ist mit Data Factory gut bedient.',
 	});
 
 	// ───────────────────────── 03 executor ─────────────────────────
@@ -219,10 +219,10 @@ const img = (f) => path.join(__dirname, 'img', f);
 		kicker: '// 03 · the executor',
 		title: 'Retry what can be retried',
 		leftHead: 'transient → retry',
-		left: ['Throttling, timeouts, dropped connections', 'Spark/Delta errors translated by the adapter (0.1.1)', 'Up to 3 attempts, full-jitter backoff'],
+		left: ['Throttling, timeouts, dropped connections', 'Spark and Delta hiccups count as transient too', 'Up to 3 attempts, full-jitter backoff'],
 		rightHead: 'permanent → fail now',
 		right: ['Malformed export, missing column', 'Waiting never fixes these', 'append retries only if the run’s rows can be deleted first'],
-		notes: 'Klassifizierung nach Exception-Typ, nie nach Fehlermeldung — die Übersetzung ist Aufgabe des Adapters. Seit 0.1.1 übersetzt der Spark-Adapter transiente Engine-Fehler. append ist nicht idempotent: Retry nur, wenn per _execution_id gelöscht werden kann.',
+		notes: 'Klassifizierung nach Exception-Typ, nie nach Fehlermeldung — die Übersetzung ist Aufgabe des Adapters. Auch Spark-/Delta-Fehler zählen als vorübergehend: Delta-Commit-Konflikte mit einem anderen Writer, gedrosselter Storage (429/503), Timeouts. append ist nicht idempotent: Retry nur, wenn per _execution_id gelöscht werden kann.',
 	});
 	d.figureSlide({
 		kicker: '// 03 · the executor',
@@ -316,7 +316,7 @@ const img = (f) => path.join(__dirname, 'img', f);
 			'Then sqlserver is a plain JDBC read, custom covers the rest',
 			'No starter pools: 3–5 min per session start',
 		],
-		notes: 'Korrigiert nach Teil 3: Das Gateway (On-Premises und VNet Data Gateway) gibt es nur für Pipelines/Copy, nicht für Notebooks. Das Notebook hat stattdessen das Managed VNet: Managed Private Endpoints zu Azure SQL, Storage oder allem hinter einem Private-Link-Service, auch On-Prem-SQL-Server. Dann ist sqlserver ein normaler JDBC-Read, für alles ohne Reader gibt es type: custom. Der Preis: mit Managed VNet keine Starter Pools mehr, jede Session 3–5 Minuten — B zahlt das pro Activity. Wo ein Gateway einfacher ist: Hybrid — Copy in einen Landing-Ordner, ab da storage_stream. Die Naht: der erste Hop läuft auf der Retry-Policy der Pipeline und steht im Monitor Hub, nicht im Run-Log.',
+		notes: 'Überschrift sprechen: „Erreichen kann man fast alles — die Frage ist, was es kostet.“ Das Gateway (On-Premises und VNet Data Gateway) gibt es nur für Pipelines/Copy, nicht für Notebooks. Das Notebook hat stattdessen das Managed VNet: Managed Private Endpoints zu Azure SQL, Storage oder allem hinter einem Private-Link-Service, auch On-Prem-SQL-Server. Dann ist sqlserver ein normaler JDBC-Read, für alles ohne Reader gibt es type: custom. Der Preis: mit Managed VNet keine Starter Pools mehr, jede Session 3–5 Minuten — B zahlt das pro Activity. Wo ein Gateway einfacher ist: Hybrid — Copy in einen Landing-Ordner, ab da storage_stream. Die Naht: der erste Hop läuft auf der Retry-Policy der Pipeline und steht im Monitor Hub, nicht im Run-Log.',
 	});
 
 	// ───────────────────────── 05 decisions ─────────────────────────
@@ -326,11 +326,11 @@ const img = (f) => path.join(__dirname, 'img', f);
 		kicker: '// 05 · design decisions',
 		title: 'Looking back',
 		cards: [
-			{ head: 'Worked', color: p.green, text: 'depends_on: auto. Tree over layers. failed vs upstream_failed. No locks in the scheduler.' },
-			{ head: 'Hurt', color: p.orange, text: 'The simple parser misses dynamic table names. Engine errors needed translating before retries worked. append is hard to retry.' },
+			{ head: 'Worked', color: p.green, text: 'Describe, don’t code. Derive dependencies instead of maintaining them. Let the tree set the order, not the layers. A failure stops only its own subtree.' },
+			{ head: 'Hurt', color: p.orange, text: 'Table names built at runtime slip past derived dependencies. Retries need transient vs permanent errors. And append is hard to retry safely.' },
 			{ head: 'Today I’d …', color: p.accent, text: 'Stop selling bronze · silver · gold as the rule. It is one example — use the layers the data needs.' },
 		],
-		notes: 'Spalte 3: In Projekten sehe ich oft starres Bronze/Silver/Gold — und dann wird alles in diese drei Töpfe gepresst. Heute würde ich die Medaillon-Namen klarer als Beispiel verkaufen: so viele Layer wie nötig, Namen frei wählbar. Die ersten beiden Spalten stammen aus Teil 1 und 2 der Blog-Serie.',
+		notes: 'Spalte 3: In Projekten sehe ich oft starres Bronze/Silver/Gold — und dann wird alles in diese drei Töpfe gepresst. Heute würde ich die Medaillon-Namen klarer als Beispiel verkaufen: so viele Layer wie nötig, Namen frei wählbar. Die ersten beiden Spalten bewusst allgemein halten — das gilt für jede Lösung, ob pipetree, Data Factory oder selbst gebaut.',
 	});
 
 	// ───────────────────────── 06 demo ─────────────────────────
@@ -386,7 +386,7 @@ const img = (f) => path.join(__dirname, 'img', f);
 		cards: [
 			{ head: 'Install it', text: 'pip install pipetree-meta — docs and quick start at pipetree.dev. In Fabric: one %pip cell in the notebook, an environment for scheduled runs.' },
 			{ head: 'The long version', text: 'The “Pipeline Engineering” series on datadave.dev. Part 3 is the Fabric comparison, with code in datadave-fabric-examples.' },
-			{ head: 'Slides & demo', text: 'PDF, pipeline.yaml, sample data and the notebook on the talk page.' },
+			{ head: 'Slides & demo', text: 'Slides on the talk page (QR code on the next slide). The demo, deploy script included, in datadave-fabric-examples.' },
 		],
 		notes: 'QR-Code auf der nächsten Folie führt zur Talk-Seite mit allem Material.',
 	});
