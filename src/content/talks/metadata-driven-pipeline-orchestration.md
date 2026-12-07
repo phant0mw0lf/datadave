@@ -6,7 +6,7 @@ eventUrl: https://www.meetup.com/power-platform-ug-cologne/events/317101062/
 date: 2026-12-08T18:00:00+01:00
 location: Online
 lang: de
-repo: https://github.com/phant0mw0lf/pipetree
+repo: https://github.com/phant0mw0lf/datadave-fabric-examples/tree/main/talk-2026-12-cologne
 # recording: https://www.youtube.com/watch?v=…   # optional — YouTube links are embedded, others get a button
 posts:
   - metadata-driven-pipeline-orchestration-the-package-yaml-schema
