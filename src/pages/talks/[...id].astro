@@ -42,6 +42,7 @@ const youtubeId = (() => {
 
 const buttons = [
 	slides && { href: slides.href, label: `Slides (PDF, ${formatBytes(slides.bytes)})`, primary: true },
+	eventUrl && { href: eventUrl, label: 'Event page', primary: false },
 	recording && { href: recording, label: 'Recording', primary: false },
 	repo && { href: repo, label: 'Code', primary: false },
 ].filter(Boolean) as { href: string; label: string; primary: boolean }[];
@@ -60,7 +61,7 @@ const buttons = [
 				<span aria-hidden="true">&middot;</span>
 				{
 					eventUrl ? (
-						<a href={eventUrl} class="underline-offset-2 hover:text-fg hover:underline">
+						<a href={eventUrl} class="underline decoration-border underline-offset-2 transition-colors hover:text-fg">
 							{event}
 						</a>
 					) : (
